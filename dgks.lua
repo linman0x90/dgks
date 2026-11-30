@@ -1224,6 +1224,7 @@ local defaults = {
 		inspectSpecs = true, -- Inspect nearby enemy players to learn their spec (dgks_players.lua)
 		recordTeamKills = true, -- Record party and raid members' killing blows on players (team kills)
 		historyPve = false, -- Also record kills of NPCs and deaths to NPCs or the environment in history
+		historyHideLikely = false, -- History tab: hide kills whose victim is only likely (battlegrounds)
 	},
 }
 

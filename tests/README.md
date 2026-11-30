@@ -36,7 +36,7 @@ They work from any folder. Each test prints PASS or FAIL for each check and exit
 | `test_players.py` | The player cache: inspecting enemies for their spec, throttling, and lookups |
 | `test_tooltip.py` | Kill and death counts in unit tooltips, across realm spellings |
 | `test_guild_opponents.py` | The Guild opponents view: one opponent across realm spellings, totals and top killers |
-| `test_window.py` | The main window: Overview numbers, the 14-day chart, top prey and predators, History rows, sorting and filters |
+| `test_window.py` | The main window: Overview numbers, the 14-day chart, top prey and predators, History rows, sorting and filters, and the "Hide likely" box |
 | `test_main_window.py` | The Settings tab's History options |
 | `test_settings.py` | Settings do what they say: duel win screenshots, battleground broadcasts heard or not, the execute sound options (and hidden without a combat log), the sound channel, resetting the sound files, and labels |
 | `test_bg_broadcasts.py` | The *Ignore guild killshots from other battlegrounds* option: guild members the roster shows in a battleground we are not in are ignored; our battleground, other zones, other channels and unknown senders are not. Where the game blocks addon messages (battlegrounds), nothing is sent and the version check says why |

@@ -229,6 +229,12 @@ local ui = {
 	},
 }
 
+-- The History tab's "Hide likely kills" box: kills whose victim the game did not name (in
+-- battlegrounds), recorded as the likely one. Saved in the profile, so it stays set.
+function H.HideLikelyKills()
+	return dgks.db and dgks.db.profile and dgks.db.profile.historyHideLikely == true
+end
+
 -- ignoreKind: the tab has no Type filter (the totals tabs count every kind)
 local function passes(rec, fields, ignoreKind)
 	if ui.period > 0 and rec.t < time() - ui.period then return false end
@@ -239,6 +245,7 @@ local function passes(rec, fields, ignoreKind)
 	elseif ui.kind ~= "all" and rec.k ~= ui.kind then
 		return false
 	end
+	if rec.g and rec.k == "K" and H.HideLikelyKills() then return false end
 	if ui.search ~= "" then
 		for _, f in ipairs(fields) do
 			if type(f) == "string" and f:lower():find(ui.search, 1, true) then return true end
