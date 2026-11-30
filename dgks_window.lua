@@ -293,9 +293,9 @@ local function searchBox(parent)
 	if not ok then
 		box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
 	end
-	box:SetSize(210, 20)
+	box:SetSize(160, 20)
 	box:SetAutoFocus(false)
-	if box.Instructions then box.Instructions:SetText("Search names, zones, classes") end
+	if box.Instructions then box.Instructions:SetText("Search names, zones") end
 	return box
 end
 
@@ -332,6 +332,28 @@ local function createHistory(parent)
 		refreshHistory(true)
 	end)
 	p.kinds:SetPoint("LEFT", p.search, "RIGHT", 18, 0)
+
+	-- Hide kills whose victim is only likely: battleground kills the game did not name
+	p.hideLikely = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
+	p.hideLikely:SetSize(22, 22)
+	p.hideLikely:SetPoint("LEFT", p.kinds, "RIGHT", 12, 0)
+	p.hideLikely.label = text(p.hideLikely, "GameFontHighlightSmall")
+	p.hideLikely.label:SetPoint("LEFT", p.hideLikely, "RIGHT", 1, 1)
+	p.hideLikely.label:SetText("Hide likely")
+	p.hideLikely:SetHitRectInsets(0, -math.ceil(p.hideLikely.label:GetStringWidth()) - 2, 0, 0)
+	p.hideLikely:SetChecked(H.HideLikelyKills())
+	p.hideLikely:SetScript("OnClick", function(self)
+		playSound("U_CHAT_SCROLL_BUTTON")
+		dgks.db.profile.historyHideLikely = self:GetChecked() and true or false
+		refreshHistory(true)
+	end)
+	p.hideLikely:SetScript("OnEnter", function(self)
+		showTooltip(self, function(tt)
+			tt:AddLine("Hide likely kills")
+			tt:AddLine("Hide kills marked \"(likely)\": battleground kills where the game did not name the victim, so dG KillShot recorded an enemy player seen dying as your killing blow landed. They stay in your history; this only hides them, here and in the totals views.", 1, 1, 1, true)
+		end)
+	end)
+	p.hideLikely:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 	p.periods = chipRow(p, items(H.PERIODS, H.PERIOD_ORDER), function() return filter.period end, function(v)
 		filter.period = v
@@ -377,6 +399,7 @@ local function createHistory(parent)
 		p.kinds:Refresh()
 		p.periods:Refresh()
 		p.kinds:SetShown(not H.Views[filter.tab].noKindFilter)
+		p.hideLikely:SetChecked(H.HideLikelyKills())
 		layoutHeaders(p)
 		refreshHistory(true)
 	end)

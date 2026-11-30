@@ -76,6 +76,8 @@ function Frame:GetHeight() if self.h > 0 then return self.h end if rawget(self, 
 function Frame:GetStringWidth() return #tostring(self.text) * 6 end
 function Frame:SetID(i) self.id = i end
 function Frame:GetID() return self.id end
+function Frame:SetChecked(v) self.checked = v and true or false end
+function Frame:GetChecked() return rawget(self, "checked") end
 function Frame:SetParent(p) self.parent = p p.children[#p.children+1] = self end
 function Frame:GetFrameStrata() return "HIGH" end
 function Frame:GetFrameLevel() return 1 end
@@ -285,6 +287,27 @@ check("row tooltip shows", L.eval("GameTooltip")["lines"] > 0)
 # History change refreshes the list
 L.execute("table.insert(dgks.db.char.history.records, { k = 'K', o = 'New-Realm', t = NOW, a = 'Alice-Realm' }); dgks.History:NotifyChanged()")
 check("new record appears while the list shows, scroll kept", len(box["data"]) == 9 and box["retained"] == "retain")
+
+# Hide likely kills: battleground kills whose victim the game did not name
+L.execute("table.insert(dgks.db.char.history.records, { k = 'K', o = 'Zed-Other', t = NOW - 5, a = 'Alice-Realm', g = 1, gn = 1 }); dgks.History:NotifyChanged()")
+hide = hist["hideLikely"]
+check("Hide likely box starts unchecked and the likely kill shows", not hide["checked"] and len(box["data"]) == 10
+      and any("(likely)" in strip(r["cells"][3]) for r in box["data"].values()))
+hide["checked"] = True
+hide["scripts"]["OnClick"](hide)
+rows = list(box["data"].values())
+check("ticking it hides the likely kill, and only that", len(rows) == 9 and not any("(likely)" in strip(r["cells"][3]) for r in rows)
+      and L.eval("dgks.db.profile.historyHideLikely") is True)
+views[2]["scripts"]["OnClick"](views[2])
+zed = [r for r in box["data"].values() if strip(r["cells"][1]) == "Zed-Other"]
+check("totals views leave it out too (Zed: 3 kills, not 4)", zed and zed[0]["cells"][2] == "3", zed and zed[0]["cells"][2])
+views[0]["scripts"]["OnClick"](views[0])
+hide["checked"] = False
+hide["scripts"]["OnClick"](hide)
+check("unticking shows it again", len(box["data"]) == 10 and L.eval("dgks.db.profile.historyHideLikely") is False)
+L.execute("dgks.db.profile.historyHideLikely = true; dgks:ShowMainWindow('overview'); dgks:ShowMainWindow('history')")
+check("the box follows the saved setting when the tab shows", hide["checked"] and len(box["data"]) == 9)
+L.execute("dgks.db.profile.historyHideLikely = false; dgks:ShowMainWindow('overview'); dgks:ShowMainWindow('history')")
 
 # Settings
 L.execute("dgks:ShowMainWindow('settings')")
