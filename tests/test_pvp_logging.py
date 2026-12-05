@@ -120,6 +120,20 @@ check("same victim twice within 2 seconds: one kill", recs() == ["Zed"], recs())
 L.execute("NOW = NOW + 30; FIRE('PARTY_KILL', 'Player-1-ME', 'Player-2-ZED')")
 check("same victim again later: a second kill", recs() == ["Zed", "Zed"], recs())
 
+# A kill with no victim GUID (battleground kills, found from our target) is matched by name
+L.execute("RECORDS, TX = {}, {}; NOW = NOW + 30")
+L.execute("dgks:KillshotTX('Zed', NOW, nil); NOW = NOW + 0.5; dgks:KillshotTX('Zed', NOW, nil)")
+check("no GUID: same name twice within 2 seconds: one kill", recs() == ["Zed"], recs())
+L.execute("NOW = NOW + 0.5; dgks:KillshotTX('Ann', NOW, nil)")
+check("no GUID: a different name right after is its own kill", recs() == ["Zed", "Ann"], recs())
+L.execute("NOW = NOW + 30; dgks:KillshotTX('Zed', NOW, nil)")
+check("no GUID: same name again later: a second kill", recs() == ["Zed", "Ann", "Zed"], recs())
+# A GUID the game hides is not keyed by name (a dungeon pack of same-named mobs can die together)
+L.execute("RECORDS, TX = {}, {}; NOW = NOW + 30; dgks.db.profile.historyPve = true")
+L.execute("dgks:KillshotTX('Kobold Miner', NOW, SECRET); NOW = NOW + 0.5; dgks:KillshotTX('Kobold Miner', NOW, SECRET)")
+check("hidden GUID: same name twice within 2 seconds: both kept", recs() == ["Kobold Miner", "Kobold Miner"], recs())
+L.execute("dgks.db.profile.historyPve = nil")
+
 # ---------- Classic: the combat log says whether the killer was player-controlled ----------
 C = lua51.LuaRuntime(unpack_returned_tuples=True)
 classic_src = death_src.replace("WOW_PROJECT_ID = 1\n", "WOW_PROJECT_ID = 2\n")
