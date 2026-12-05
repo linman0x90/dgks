@@ -1850,10 +1850,27 @@ function dgks:ProcessKillshot(cchan, rxkiller, rxvictim, rxtimestamp, rxstreak, 
 	end
 end
 
+-- The game can report the same death twice a moment apart (PLAYER_DEAD arriving again after the first
+-- was handled), which recorded it twice. Every death goes through PlayerDeath (PLAYER_DEAD on
+-- retail/Forever, the combat log on Classic, the Test Death button), so drop a repeat here: one
+-- within DEATH_REPEAT_WINDOW seconds of the last one, until we are alive again.
+local DEATH_REPEAT_WINDOW = 10
+local lastDeathAt
+local function aliveAgain()
+	local ok, dead = pcall(UnitIsDeadOrGhost, "player")
+	if ok and not isSecret(dead) and not dead then lastDeathAt = nil end
+end
+-- Releasing to a graveyard also fires PLAYER_ALIVE, but then we are a ghost and nothing is cleared
+function events:PLAYER_ALIVE() aliveAgain() end
+function events:PLAYER_UNGHOST() aliveAgain() end
+
 -- flags: nil, { unknown = true } (myKiller is a reason, not a name) or { guessed = n } (a likely
 -- killer out of n candidates). guid: the killer's GUID when known. killerIsPlayer: whether the
 -- combat log showed the killing blow coming from a player or their pet (Classic), else nil.
 function dgks:PlayerDeath(myKiller, flags, guid, killerIsPlayer)
+	local now = GetTime()
+	if lastDeathAt and now - lastDeathAt < DEATH_REPEAT_WINDOW then return end
+	lastDeathAt = now
 	streak = 0;
 	deathstreak = deathstreak + 1;
 	if (deathstreak > dgks.db.profile.maxdeathstreak) then dgks.db.profile.maxdeathstreak = deathstreak end
@@ -2511,7 +2528,8 @@ if classic then
 		-- We have died. PLAYER_DEAD fires once per death and carries nothing to compare, so it also works
 		-- where UNIT_DIED hides its GUID. The combat log is closed to addons on retail/Forever, so ask
 		-- Blizzard's Death Recap who dealt the damage. The recap may not be filled in the instant we
-		-- die, so retry briefly before falling back to the placeholder. Each death is recorded once.
+		-- die, so retry briefly before falling back to the placeholder. A repeat of the event for the
+		-- same death is dropped in PlayerDeath, which every death goes through.
 		if deathPending then return end
 		deathPending = true
 		streak = 0

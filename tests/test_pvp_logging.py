@@ -31,7 +31,7 @@ IsInInstance = function() return INSTANCE ~= "none", INSTANCE end
 def die(L, setup_code):
     L.execute("RECORDS, PRINTS, TIMERS = {}, {}, {}")
     L.execute(setup_code)
-    L.execute("FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+    L.execute("UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
     return [r["o"] for r in L.eval("RECORDS").values()]
 
 
@@ -50,7 +50,7 @@ check("killer hidden in a dungeon: not logged", die(L, "INSTANCE = 'party'; RECA
 check("killer hidden in a battleground: logged", die(L, "INSTANCE = 'pvp'; RECAP = { { sourceName = SECRET } }") == ["Hidden by the game"])
 check("unseen killer name in an arena: logged", die(L, "INSTANCE = 'arena'; RECAP = { { sourceName = 'Rex-Far' } }") == ["Rex-Far"])
 L.execute("INSTANCE = 'none'")
-check("death recap still opens for an unlogged death", L.eval("(function() LASTRECAP = nil; dgks:PlayerDeath('Kobold Miner') return LASTRECAP end)()") is not None)
+check("death recap still opens for an unlogged death", L.eval("(function() NOW = NOW + 30; LASTRECAP = nil; dgks:PlayerDeath('Kobold Miner') return LASTRECAP end)()") is not None)
 
 # With PvE logging on, everything is logged
 L.execute("dgks.db.profile.historyPve = true")
@@ -141,7 +141,7 @@ classic = C.eval("dgks.CombatLogEventHandler") is not None
 
 
 def classic_death(src_name, src_flags, setup_code=""):
-    C.execute("RECORDS = {}")
+    C.execute("RECORDS = {}; NOW = (NOW or 0) + 30")
     C.execute(setup_code)
     C.execute(f"dgks:CombatLogEventHandler(nil, 1, 'SWING_DAMAGE', false, 'X', '{src_name}', {src_flags}, 0, 'Player-1-ME', 'Me', 0x511, 0, 100)")
     C.execute("dgks:CombatLogEventHandler(nil, 2, 'UNIT_DIED', false, '', nil, 0, 0, 'Player-1-ME', 'Me', 0x511, 0)")

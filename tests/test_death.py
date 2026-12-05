@@ -102,7 +102,7 @@ def check(label, cond, extra=""):
 def die(L, setup):
     L.execute("RECORDS, PRINTS, TIMERS = {}, {}, {}")
     L.execute(setup)
-    L.execute("FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+    L.execute("UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
     recs = list(L.eval("RECORDS").values())
     if not recs:
         return None
@@ -134,7 +134,7 @@ check("empty recap waits ~5s then No death recap", r == ("No death recap", {"unk
 
 # recap fills in after 1.5 seconds
 L.execute("HAS = false")
-L.execute("RECORDS, TIMERS = {}, {}; RECAP = {}; FIRE('PLAYER_DEAD')")
+L.execute("RECORDS, TIMERS = {}, {}; RECAP = {}; UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; FIRE('PLAYER_DEAD')")
 L.execute("C_Timer.After(1.2, function() HAS = true; RECAP = { { sourceName = 'Late-Realm' } } end)")
 L.execute("RUN_TIMERS()")
 recs = list(L.eval("RECORDS").values())
@@ -189,6 +189,29 @@ L.execute("dgks.db.profile.guessKiller = true")
 
 prints = list(L.eval("PRINTS").values())
 check("chat says killer unknown", prints[-1] == "You died. Killer unknown: Hidden by the game.", prints[-1])
+
+# The game can send PLAYER_DEAD a second time for the same death, just after the first was handled.
+# Only the first is recorded, until we are alive again.
+def recorded():
+    return len(list(L.eval("RECORDS").values()))
+
+L.execute("RECORDS, TIMERS = {}, {}; HAS = true; RECAP = { { sourceName = 'Dup-Realm' } }")
+L.execute("UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true")
+L.execute("FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+check("a death is recorded", recorded() == 1, recorded())
+L.execute("NOW = NOW + 0.5; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+check("a repeat PLAYER_DEAD half a second later is ignored", recorded() == 1, recorded())
+L.execute("NOW = NOW + 2; FIRE('PLAYER_ALIVE'); NOW = NOW + 2; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+check("a repeat after releasing as a ghost is still ignored", recorded() == 1, recorded())
+L.execute("NOW = NOW + 1; DEAD = false; FIRE('PLAYER_UNGHOST'); NOW = NOW + 1; DEAD = true; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+check("dying again after being resurrected is recorded", recorded() == 2, recorded())
+L.execute("NOW = NOW + 11; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+check("a repeat much later with no sign we were alive is recorded", recorded() == 3, recorded())
+
+# The guard is in PlayerDeath, so every caller gets it (Classic's combat log, the Test Death button...)
+L.execute("RECORDS = {}; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; NOW = NOW + 30")
+L.execute("dgks:PlayerDeath('Direct-Realm'); NOW = NOW + 1; dgks:PlayerDeath('Direct-Realm')")
+check("PlayerDeath called twice within the window records once", recorded() == 1, recorded())
 
 # /dgks recap dump
 L.execute("PRINTS = {}; RECAP = { { sourceName = SECRET, amount = 1234, hideCaster = false, spellId = 133 }, { sourceName = 'Bob', amount = 10 } }")

@@ -20,7 +20,7 @@ def check(label, cond, extra=""):
 def die(L, setup):
     L.execute("RECORDS, PRINTS, TIMERS = {}, {}, {}")
     L.execute(setup)
-    L.execute("FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+    L.execute("UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
     recs = list(L.eval("RECORDS").values())
     if not recs:
         return None
