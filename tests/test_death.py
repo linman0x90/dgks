@@ -208,6 +208,11 @@ check("dying again after being resurrected is recorded", recorded() == 2, record
 L.execute("NOW = NOW + 11; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
 check("a repeat much later with no sign we were alive is recorded", recorded() == 3, recorded())
 
+# The guard is in PlayerDeath, so every caller gets it (Classic's combat log, the Test Death button...)
+L.execute("RECORDS = {}; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; NOW = NOW + 30")
+L.execute("dgks:PlayerDeath('Direct-Realm'); NOW = NOW + 1; dgks:PlayerDeath('Direct-Realm')")
+check("PlayerDeath called twice within the window records once", recorded() == 1, recorded())
+
 # /dgks recap dump
 L.execute("PRINTS = {}; RECAP = { { sourceName = SECRET, amount = 1234, hideCaster = false, spellId = 133 }, { sourceName = 'Bob', amount = 10 } }")
 L.execute("dgks:DumpRecap()")
