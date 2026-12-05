@@ -2507,12 +2507,27 @@ if classic then
 	end
 
 	local deathPending = false
+	-- When we last accepted a PLAYER_DEAD. The game can send a second one for the same death a moment
+	-- after the first was handled (when deathPending is already clear again), which recorded the death
+	-- twice, a second apart. Ignore a repeat within DEATH_REPEAT_WINDOW seconds, until we are alive again.
+	local DEATH_REPEAT_WINDOW = 10
+	local lastDeathAt
+	local function aliveAgain()
+		local ok, dead = pcall(UnitIsDeadOrGhost, "player")
+		if ok and not isSecret(dead) and not dead then lastDeathAt = nil end
+	end
+	-- A release to a graveyard also fires PLAYER_ALIVE, but then we are a ghost and nothing is cleared
+	function events:PLAYER_ALIVE() aliveAgain() end
+	function events:PLAYER_UNGHOST() aliveAgain() end
 	function events:PLAYER_DEAD()
 		-- We have died. PLAYER_DEAD fires once per death and carries nothing to compare, so it also works
 		-- where UNIT_DIED hides its GUID. The combat log is closed to addons on retail/Forever, so ask
 		-- Blizzard's Death Recap who dealt the damage. The recap may not be filled in the instant we
 		-- die, so retry briefly before falling back to the placeholder. Each death is recorded once.
 		if deathPending then return end
+		local now = GetTime()
+		if lastDeathAt and now - lastDeathAt < DEATH_REPEAT_WINDOW then return end
+		lastDeathAt = now
 		deathPending = true
 		streak = 0
 		-- Look for a likely killer now, while the enemies around us still have us targeted

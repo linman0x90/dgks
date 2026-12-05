@@ -31,7 +31,7 @@ IsInInstance = function() return INSTANCE ~= "none", INSTANCE end
 def die(L, setup_code):
     L.execute("RECORDS, PRINTS, TIMERS = {}, {}, {}")
     L.execute(setup_code)
-    L.execute("FIRE('PLAYER_DEAD'); RUN_TIMERS()")
+    L.execute("UnitIsDeadOrGhost = function() return DEAD end; DEAD = false; FIRE('PLAYER_ALIVE'); DEAD = true; FIRE('PLAYER_DEAD'); RUN_TIMERS()")
     return [r["o"] for r in L.eval("RECORDS").values()]
 
 
