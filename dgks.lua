@@ -16,7 +16,7 @@ local lastrxtimestamp = 0
 local lastkill = 0
 local timestamp = 0
 local lastToHurtMe = ""
-local lastLocalKillKey -- { guid = victim GUID, t = GetTime() } of the last kill we processed locally
+local lastLocalKillKey -- { key = victim GUID (or name), t = GetTime() } of the last kill we processed locally
 local justRecorded -- the history record of the kill or duel win ProcessKillshot is handling locally
 local newestconfigversion = 1
 local frame, events = CreateFrame("Frame"), {}; -- Event Frame
@@ -1482,10 +1482,19 @@ function dgks:KillshotTX(txvictim,txtimestamp,txvictimGUID,flags)
 	-- pet-credited UNIT_DIED branch, a few milliseconds apart. Drop a kill of the same victim within
 	-- 2 seconds of the last one (nobody dies twice that fast). This used to be caught by the duplicate
 	-- check on our own broadcast coming back.
-	if txvictimGUID ~= nil and not isSecret(txvictimGUID) then
+	-- The victim's GUID is the key; a kill with no GUID at all (battleground kills, found from our target)
+	-- falls back to the victim's name, as recordPvEKill does. A GUID the game hides is not keyed by name:
+	-- that is inside dungeons and raids, where a pack of mobs with one name can die together.
+	local killKey
+	if txvictimGUID ~= nil then
+		if not isSecret(txvictimGUID) then killKey = txvictimGUID end
+	elseif type(txvictim) == "string" and txvictim ~= "" and not isSecret(txvictim) then
+		killKey = txvictim
+	end
+	if killKey then
 		local t = GetTime()
-		if lastLocalKillKey and lastLocalKillKey.guid == txvictimGUID and t - lastLocalKillKey.t < 2 then return end
-		lastLocalKillKey = { guid = txvictimGUID, t = t }
+		if lastLocalKillKey and lastLocalKillKey.key == killKey and t - lastLocalKillKey.t < 2 then return end
+		lastLocalKillKey = { key = killKey, t = t }
 	end
 	-- Process the detect killshot
 	-- Increment killshot streak 
