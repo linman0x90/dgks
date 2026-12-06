@@ -1219,7 +1219,7 @@ local defaults = {
 		historyTooltip = true, -- Show kill and death counts when mousing over a player
 		minimap = { hide = false, angle = 200 }, -- Minimap button (dgks_minimap.lua)
 		guessKiller = true, -- When the Death Recap cannot name the killer, record the likely one
-		deathRecap = true, -- Open the death recap window when we die (dgks_deathrecap.lua)
+		deathRecap = false, -- Open the death recap window when we die (dgks_deathrecap.lua); off unless the player turns it on
 		deathRecapCompact = false, -- Death recap shows only the killing blow and the top attackers
 		inspectSpecs = true, -- Inspect nearby enemy players to learn their spec (dgks_players.lua)
 		recordTeamKills = true, -- Record party and raid members' killing blows on players (team kills)
