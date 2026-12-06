@@ -91,6 +91,7 @@ for version, prod, name in [("1.60.1", "wowf", "Forever"), ("12.1.5", "wow", "re
         check(f"{name}: {key} sorting lists every value once, None first",
               order[0] == "none" and sorted(order) == sorted(vals) and len(order) == len(set(order)))
     p = L.eval("dgks.db.profile")
+    check(f"{name}: the death recap window is off by default", p["deathRecap"] is False, p["deathRecap"])
     quack = "QUACK" if prod == "wow" else "BOW"
     check(f"{name}: saved BELCH->BURP, DOOM->THREATEN, QUACK kept on retail else reset to BOW",
           (p["doemote"], p["duelemotewin"], p["duelemoteloss"]) == ("BURP", "THREATEN", quack),
